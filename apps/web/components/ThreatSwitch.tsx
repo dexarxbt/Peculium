@@ -69,7 +69,12 @@ export function ThreatSwitch() {
   return (
     <div className="switch-card" data-reveal>
       <div className="switch-bar">
-        <div className="segmented" role="tablist" aria-label="Authorization model">
+        <div
+          className="segmented"
+          role="tablist"
+          aria-label="Authorization model"
+          style={{ ["--seg" as string]: model === "check" ? "1" : "0" }}
+        >
           {(Object.keys(MODELS) as ModelId[]).map((id) => (
             <button
               key={id}

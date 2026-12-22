@@ -36,10 +36,3 @@ export function percent(spent: bigint, cap: bigint): string {
   const frac = (basisPoints % 100n).toString().padStart(2, "0");
   return `${whole}.${frac}`;
 }
-
-export function meterWidth(spent: bigint, cap: bigint): string {
-  if (cap <= 0n || spent <= 0n) return "0%";
-  if (spent >= cap) return "100%";
-  const basisPoints = Number((spent * 10_000n) / cap);
-  return `${basisPoints / 100}%`;
-}

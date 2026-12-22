@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { CopyButton } from "@/components/CopyButton";
+import { LedgerTape } from "@/components/LedgerTape";
 import { PolicyFlow } from "@/components/PolicyFlow";
 import { RefreshStateButton } from "@/components/RefreshStateButton";
 import { StatCounter } from "@/components/StatCounter";
@@ -9,7 +10,7 @@ import { ThreatSwitch } from "@/components/ThreatSwitch";
 import { VerificationLedger } from "@/components/VerificationLedger";
 import { readPolicy } from "@/lib/chain";
 import { loadDeployment } from "@/lib/deployments";
-import { formatAmount, formatUnits, meterWidth, percent } from "@/lib/format";
+import { formatAmount, formatUnits, percent } from "@/lib/format";
 import { githubDemo, githubReadme, githubRepo, siteName } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -39,12 +40,6 @@ export const metadata: Metadata = {
     images: ["/og-image.png"],
   },
 };
-
-const BAR_PATTERN = [
-  0, 2, 0, 0, 1, 0, 4, 0, 3, 0, 0, 2, 1, 0, 0, 3, 0, 4, 2, 0, 0, 1, 0, 2, 0, 0, 3, 4, 0, 1, 0, 0, 2, 0, 3, 0, 1,
-  0, 4, 0, 2, 0, 0, 1, 3, 0, 2, 0, 0, 4, 1, 0, 3, 0, 2, 0, 0, 1, 0, 4, 2, 0, 0, 3, 1, 0, 2, 0, 4, 0, 0, 1,
-];
-const HERO_BARS = Array.from({ length: 78 }, (_, index) => BAR_PATTERN[index % BAR_PATTERN.length]);
 
 function heroDelay(ms: number): CSSProperties {
   return { ["--d" as string]: `${ms}ms` };
@@ -116,6 +111,7 @@ export default async function HomePage() {
   const dailyCap = snapshot ? snapshot.dailyCap : BigInt(deployment.policy.dailyCap);
   const spentToday = snapshot ? snapshot.spent : 0n;
   const remaining = dailyCap > spentToday ? dailyCap - spentToday : 0n;
+  const fillRatio = dailyCap > 0n ? Math.min(1, Number((spentToday * 10_000n) / dailyCap) / 10_000) : 0;
   const ledger = policy.ok ? policy.ledger : null;
   const contractUrl =
     deployment.explorer.contract ?? `${deployment.explorerBaseUrl}/contract/${deployment.contractId}`;
@@ -134,15 +130,7 @@ export default async function HomePage() {
           <p className="hero-anchor" style={heroDelay(170)}>
             Per-tx caps, daily spend limits, and allowlists run on chain with zero off-chain relayers
           </p>
-          <div className="hero-bars" aria-hidden="true">
-            {HERO_BARS.map((variant, index) => (
-              <span
-                key={index}
-                className={`h-bar v${variant}`}
-                style={{ ["--i" as string]: String(index) }}
-              />
-            ))}
-          </div>
+          <LedgerTape capLabel={`${formatUnits(perTxCap, decimals)} ${token.code}`} tokenCode={token.code} />
         </div>
       </section>
 
@@ -320,7 +308,7 @@ export default async function HomePage() {
                     aria-valuemax={Number(dailyCap)}
                     aria-valuenow={Number(spentToday)}
                   >
-                    <div className="budget-fill" style={{ width: meterWidth(spentToday, dailyCap) }} />
+                    <div className="budget-fill" style={{ ["--fill" as string]: fillRatio.toFixed(4) }} />
                   </div>
                   <div className="budget-legend">
                     <span>Remaining {fmt(remaining)}</span>

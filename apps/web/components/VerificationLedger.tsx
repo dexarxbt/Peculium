@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CopyButton } from "@/components/CopyButton";
 import { BLOCKED_PROOFS } from "@/lib/proofs";
 import { formatAmount, shortHash } from "@/lib/format";
@@ -47,6 +47,27 @@ type RejectCard = {
 
 export function VerificationLedger({ transfers, tokenCode, decimals }: LedgerProps) {
   const [filter, setFilter] = useState<Filter>("all");
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const thumbRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const update = () => {
+      const index = FILTERS.findIndex((tab) => tab.id === filter);
+      const active = tabRefs.current[index];
+      const thumb = thumbRef.current;
+      if (!active || !thumb) return;
+      thumb.style.transform = `translate3d(${active.offsetLeft}px, 0, 0) scaleX(${active.offsetWidth})`;
+    };
+    const frame = requestAnimationFrame(update);
+    const observer = new ResizeObserver(update);
+    if (tabsRef.current) observer.observe(tabsRef.current);
+    document.fonts.ready.then(update).catch(() => {});
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [filter]);
 
   const confirmed: ConfirmCard[] = transfers.map((transfer, index) => ({
     kind: "confirmed",
@@ -76,10 +97,13 @@ export function VerificationLedger({ transfers, tokenCode, decimals }: LedgerPro
 
   return (
     <div className="ledger">
-      <div className="ledger-tabs" role="tablist" aria-label="Verification ledger filter">
-        {FILTERS.map((tab) => (
+      <div className="ledger-tabs" role="tablist" aria-label="Verification ledger filter" ref={tabsRef}>
+        {FILTERS.map((tab, index) => (
           <button
             key={tab.id}
+            ref={(node) => {
+              tabRefs.current[index] = node;
+            }}
             type="button"
             role="tab"
             aria-selected={filter === tab.id}
@@ -89,6 +113,7 @@ export function VerificationLedger({ transfers, tokenCode, decimals }: LedgerPro
             {tab.label}
           </button>
         ))}
+        <span className="ledger-tab-thumb" aria-hidden="true" ref={thumbRef} />
       </div>
 
       <div className="ledger-grid" key={filter} role="tabpanel" aria-live="polite">

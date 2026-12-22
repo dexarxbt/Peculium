@@ -264,9 +264,9 @@ A read-only Next.js 16 App Router dashboard in TypeScript. It reads live policy 
 
 The page follows the layout architecture of deepjudge.ai from top to bottom:
 
-1. Lavender top announcement strip with the Contract ID linked to Stellar Expert.
+1. Mint top announcement strip with the Contract ID linked to Stellar Expert.
 2. Sticky primary nav: dark rounded pill, octagonal P mark and Peculium wordmark, center links (Policy, Security, Architecture, Verify dropdown, Resources dropdown), Inspect Live State CTA, and a full-height mobile drawer triggered by Menu and closed by Close.
-3. Editorial hero: serif headline, two-line subtitle, mono anchor line, and an animated bar-pattern strip below.
+3. Editorial hero: serif headline, two-line subtitle, mono anchor line, and a live 3D bounded ledger tape below. Monolithic transaction blocks ride an isometric stone rail beneath a crimson per-tx cap plane; compliant blocks stay under the ceiling, the leading block carries a pulsing matte mint cap, and over-limit blocks turn translucent crimson above the plane, separate, and clip as they pass the cap gate. Hover or pointer focus pauses the conveyor and shows a compact approved or rejected readout. Reduced motion renders a static frame.
 4. `what is peculium` origin strip with the Unbounded Key | __check_auth switch and crossfading comparison panel (prompt injection, infinite loop, rogue transfer).
 5. Threat cluster (Prompt Injection, Infinite Loops, Rogue Merchant, Drained Treasury, Arbitrary Calls) around the centered headline, plus three outcome cards (Per-Tx Cap, Daily Spend Limit, Allowlist Gate).
 6. Core capability one: Enforce policy before execution. Live readout of owner, agent, caps, balances, allowlisted token and merchant, allowed function `transfer`, daily spend with an animated budget bar, ledger sequence, copy buttons, and a Refresh live state button that re-runs the RPC reads on the server.
@@ -277,7 +277,7 @@ The page follows the layout architecture of deepjudge.ai from top to bottom:
 11. Pre-footer call to action: verify it, Beyond trust, enforcement, View security model, Open GitHub repo.
 12. Three-column footer (Protocol, Verify, Connect) and legal row (2026 Peculium, MIT License, Stellar Testnet).
 
-The design uses the reference palette (#ede9e5 canvas, #1a1a1a ink, #242422 dark band, #cbc1f1 lavender, #e6e0db stat cards), 1px hairlines, 4px to 12px radii, and no gradients, glassmorphism, or glow. The reference site uses the proprietary Suisse Works, Suisse Intl, and Suisse Intl Mono families; this build loads their licensed Google Fonts equivalents through `next/font/google`, self-hosted at build time: Newsreader for display serif, Instrument Sans for interface text, and DM Mono for labels, amounts, and code.
+The Peculium palette is #F6F4F1 page surface, #EBE9E4 secondary and stat card surface, #111110 primary black text, #55524C muted text, #D3CFC7 hairline borders and dividers, #0E0F0E dark nav pill, docs band, and footer, #C9FFF0 matte mint accent paired with #0E0F0E text, #0A5C46 mint text on light surfaces, and #FF0033 crimson for rejection states and the 3D hero ceiling plane with #FFF0F3 alert tint. Radii stay 4px to 12px with no gradients, glassmorphism, or glow. The reference site uses the proprietary Suisse Works, Suisse Intl, and Suisse Intl Mono families; this build loads their licensed Google Fonts equivalents through `next/font/google`, self-hosted at build time: Newsreader for display serif, Instrument Sans for interface text, and DM Mono for labels, amounts, and code.
 
 The attached octagonal P mark is the only logo. It lives in `components/LogoMark.tsx` (header and footer lockup), `app/icon.svg` (favicon, dark rounded square with the white mark, no text), and `public/og-image.png` (1200 by 630 social image, rendered from the same mark). No text is baked into the icon file.
 
