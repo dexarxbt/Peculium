@@ -1,0 +1,27 @@
+# Rust's output directory
+target
+
+# Node dependencies and Next.js build output
+node_modules
+.next/
+out/
+
+# Local settings
+.soroban
+.stellar
+
+# Local agent tooling and generated/scaffold files kept out of the product repo
+.agents/
+skills-lock.json
+contracts/peculium/test_snapshots/
+contracts/peculium/Makefile
+
+# Local secrets — never commit (only .env.example is tracked)
+.env
+.env.*
+!.env.example
+*.key
+*.secret
+*.pem
+keys/
+.secrets/

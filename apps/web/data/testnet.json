@@ -1,0 +1,63 @@
+{
+  "network": "testnet",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "explorerBaseUrl": "https://stellar.expert/explorer/testnet",
+  "contractId": "CBNVVJ3JLM67QA6RKLNDRYL3XQ4IMWWHGAWRTMSIC3Q4FDSI5IS7IUGV",
+  "wasmFile": "target/wasm32v1-none/release/peculium.wasm",
+  "wasmHash": "807b1685432f40c416bf2d6bf5f189d5ffda808f8c7b57c4120aadce24a101a5",
+  "token": {
+    "code": "PUSD",
+    "asset": "PUSD:GDX7QTRWM4FQV3ETJJCUUTET6XM2W5KI26JGIH5E3NNH6GXCUSY2X7IO",
+    "contractId": "CAPTY7TO4NY7HTU2DGEEBHLH5SMP4HCR2TCL4MA7E6DYHC4PITGJ364B",
+    "issuer": "GDX7QTRWM4FQV3ETJJCUUTET6XM2W5KI26JGIH5E3NNH6GXCUSY2X7IO",
+    "decimals": 7
+  },
+  "accounts": {
+    "owner": "GDX7QTRWM4FQV3ETJJCUUTET6XM2W5KI26JGIH5E3NNH6GXCUSY2X7IO",
+    "agent": "GABEO375TNHBEPR42J33MCCNHYKRHDTK4SOAB3G2F6QLYDNJEL2EEJQK",
+    "merchant_ok": "GAWCCY5OZUA6DGLKL7VWY5YQ4DFFJBBMHXN2SXY5IDPLVQYCKNFADH3F",
+    "merchant_bad": "GDERKBSWGLA3X4LEF4RK5OIMH2ZQCFVFVN25PXPOHXGCTLAS63Z3JS6N"
+  },
+  "policy": {
+    "perTxCap": "50000000",
+    "dailyCap": "1000000000",
+    "allowlistedMerchant": "GAWCCY5OZUA6DGLKL7VWY5YQ4DFFJBBMHXN2SXY5IDPLVQYCKNFADH3F"
+  },
+  "transactions": {
+    "tokenDeploy": "a1697a997b553f32d021a776e5711bb8092ce2e36db1349bf0f496be6cf3aff3",
+    "wasmUpload": "10fe9965f1478bc2910f899d83d1522985526c76710b19735b41df2527a2360c",
+    "contractDeploy": "96bec612063c91f919817947cd1f49ffc3418f2bb389eed66b2ffb6a9dad4e77",
+    "setAgent": "a71515e7661bdb8ea6a88a9fc858ad7ca0daa4fffa0fdd58a2fddf4437532868",
+    "allowMerchant": "12f463886ac840d930fc0bfecd118600218310c7144e1fb272c252b0079a35a8",
+    "mint": "694e1d71533cd4ca29c632893416d5845709fc7369f1b94449b59d1ca992449b",
+    "merchantOkTrustline": "11537a84a34caa05c9e01842963d2b31e4315f198099513a9e8d12a0481c24be",
+    "merchantBadTrustline": "dd888eb1ea0021189be2b9d5b7958ca9c7688e5b916e5fd95529b15274bf814d"
+  },
+  "demoTransfers": [
+    {
+      "label": "Demo run 1: 2 PUSD transfer to merchant_ok",
+      "hash": "38c0e891d2922e86a85bb2cb545ec98d4a2f2c7b4259c03e929038a2c809b753",
+      "url": "https://stellar.expert/explorer/testnet/tx/38c0e891d2922e86a85bb2cb545ec98d4a2f2c7b4259c03e929038a2c809b753",
+      "amount": "20000000"
+    },
+    {
+      "label": "Demo run 2 (re-run check): 2 PUSD transfer to merchant_ok",
+      "hash": "8b09dbcf64e4c5a4bfa094706f8cee74bde10f49dcc01881c159ea9674e52584",
+      "url": "https://stellar.expert/explorer/testnet/tx/8b09dbcf64e4c5a4bfa094706f8cee74bde10f49dcc01881c159ea9674e52584",
+      "amount": "20000000"
+    }
+  ],
+  "explorer": {
+    "contract": "https://stellar.expert/explorer/testnet/contract/CBNVVJ3JLM67QA6RKLNDRYL3XQ4IMWWHGAWRTMSIC3Q4FDSI5IS7IUGV",
+    "wasmUpload": "https://stellar.expert/explorer/testnet/tx/10fe9965f1478bc2910f899d83d1522985526c76710b19735b41df2527a2360c",
+    "contractDeploy": "https://stellar.expert/explorer/testnet/tx/96bec612063c91f919817947cd1f49ffc3418f2bb389eed66b2ffb6a9dad4e77",
+    "tokenDeploy": "https://stellar.expert/explorer/testnet/tx/a1697a997b553f32d021a776e5711bb8092ce2e36db1349bf0f496be6cf3aff3",
+    "tokenContract": "https://stellar.expert/explorer/testnet/contract/CAPTY7TO4NY7HTU2DGEEBHLH5SMP4HCR2TCL4MA7E6DYHC4PITGJ364B",
+    "setAgent": "https://stellar.expert/explorer/testnet/tx/a71515e7661bdb8ea6a88a9fc858ad7ca0daa4fffa0fdd58a2fddf4437532868",
+    "allowMerchant": "https://stellar.expert/explorer/testnet/tx/12f463886ac840d930fc0bfecd118600218310c7144e1fb272c252b0079a35a8",
+    "mint": "https://stellar.expert/explorer/testnet/tx/694e1d71533cd4ca29c632893416d5845709fc7369f1b94449b59d1ca992449b",
+    "merchantOkTrustline": "https://stellar.expert/explorer/testnet/tx/11537a84a34caa05c9e01842963d2b31e4315f198099513a9e8d12a0481c24be",
+    "merchantBadTrustline": "https://stellar.expert/explorer/testnet/tx/dd888eb1ea0021189be2b9d5b7958ca9c7688e5b916e5fd95529b15274bf814d"
+  }
+}

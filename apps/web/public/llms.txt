@@ -1,0 +1,64 @@
+# Peculium
+
+> Peculium is a delegated AI-agent policy wallet on Stellar, implemented as a Soroban custom account (smart wallet). The owner sets a per-transaction cap, a daily cap, and an allowlist of (token contract, recipient) pairs. An agent registered as a CAP-71 delegated signer can only authorize allowlisted token transfers inside those caps; everything else is rejected inside __check_auth.
+
+This site is a read-only dashboard. It reads Stellar Testnet RPC directly and uses no database, backend, or wallet extension.
+
+## Network and deployment
+
+- Network: Stellar Testnet (network passphrase: "Test SDF Network ; September 2015")
+- RPC URL: https://soroban-testnet.stellar.org
+- Contract ID: CBNVVJ3JLM67QA6RKLNDRYL3XQ4IMWWHGAWRTMSIC3Q4FDSI5IS7IUGV
+- Contract explorer: https://stellar.expert/explorer/testnet/contract/CBNVVJ3JLM67QA6RKLNDRYL3XQ4IMWWHGAWRTMSIC3Q4FDSI5IS7IUGV
+- WASM hash: 807b1685432f40c416bf2d6bf5f189d5ffda808f8c7b57c4120aadce24a101a5
+- Token: PUSD (throwaway test token, 7 decimals), SAC ID CAPTY7TO4NY7HTU2DGEEBHLH5SMP4HCR2TCL4MA7E6DYHC4PITGJ364B
+- Owner: GDX7QTRWM4FQV3ETJJCUUTET6XM2W5KI26JGIH5E3NNH6GXCUSY2X7IO
+- Agent signer (delegated address): GABEO375TNHBEPR42J33MCCNHYKRHDTK4SOAB3G2F6QLYDNJEL2EEJQK
+- Allowlisted merchant (merchant_ok): GAWCCY5OZUA6DGLKL7VWY5YQ4DFFJBBMHXN2SXY5IDPLVQYCKNFADH3F
+- Non-allowlisted merchant (merchant_bad): GDERKBSWGLA3X4LEF4RK5OIMH2ZQCFVFVN25PXPOHXGCTLAS63Z3JS6N
+- Policy: per_tx_cap 5 PUSD (50000000 base units), daily_cap 100 PUSD (1000000000 base units)
+- Deployment metadata: deployments/testnet.json in the repository root (synced into apps/web/data/testnet.json and bundled into this dashboard at build time)
+
+## Contract rules
+
+- __constructor(owner, per_tx_cap, daily_cap) runs once and validates that both caps are positive and per_tx_cap <= daily_cap.
+- __check_auth accepts only contract call contexts whose function is "transfer" with three arguments: from = wallet, recipient = allowlisted merchant for that token, token = allowlisted token, amount >= 0.
+- Amounts are summed per authorization entry (per_tx_cap) and per ledger day (daily_cap). The day is ledger timestamp / 86,400; no caller timestamp is used.
+- The wallet itself holds no key. Authorization must come from the stored agent through CAP-71 delegated signers, checked with get_delegated_signers() and delegate_auth(agent).
+- set_agent rejects self-delegation and mutual delegation cycles with DelegationLoop.
+
+## Error codes
+
+1 Unauthorized - transfer not from the wallet, or missing/extra/wrong delegated signer
+2 AgentRevoked - no agent registered
+3 ExceedsPerTxCap - per-transaction total above per_tx_cap
+4 ExceedsDailyCap - day total would exceed daily_cap
+5 TokenNotAllowed - target contract is not an allowlisted token
+6 MerchantNotAllowed - recipient is not allowlisted for that token
+7 FunctionNotAllowed - not transfer, malformed arguments, or negative amount
+8 DelegationLoop - self-delegation or delegation cycle
+9 InvalidPolicy - invalid caps or missing stored policy
+
+## Routes
+
+- / - dashboard: live policy state, daily budget, balances, verified transactions, blocked attack proofs, reproduction commands
+- /security - security model, authentication path, policy checks, error codes, limits
+- /sitemap.xml - XML sitemap
+- /robots.txt - crawler rules and sitemap location
+- /llms.txt - this file
+- /opengraph-image - generated Open Graph image
+
+## How to verify
+
+From the repository root (Node 22.18+ for the demo, verified on 24.13; Rust stable with wasm32v1-none for the contract):
+
+  npm install
+  cp .env.example .env    # fill OWNER_SECRET and AGENT_SECRET with throwaway Testnet keys
+  npm run demo            # one live 2 PUSD transfer plus three enforced RPC simulation rejections
+  cargo test              # 12 host unit tests
+  stellar contract build  # produces target/wasm32v1-none/release/peculium.wasm
+
+Live versus simulated:
+
+- The verified transactions table lists only transactions actually submitted on Stellar Testnet, each linked on Stellar Expert.
+- The three blocked attempts (ExceedsPerTxCap #3, MerchantNotAllowed #6, FunctionNotAllowed #7) are RPC simulateTransaction rejections in enforce auth mode. They were never signed into envelopes, have no transaction hash, and changed no state. The RPC returns Error(Auth, InvalidAction); the wallet's typed error code is in the simulation diagnostic events.
