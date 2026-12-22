@@ -100,9 +100,11 @@ A delegated AI-agent policy wallet enforcing a strict `(token_contract, function
 
 ## Web dashboard constraints (`apps/web`)
 
-- Read-only; no database, no backend API, no wallet extension, no `"use client"` components.
+- Read-only; no database, no backend API, no wallet extension. Client components are limited to the header and modal, the policy simulator, filter tabs, copy buttons, refresh action, and motion observers.
 - Plain engineering copy only: no marketing adjectives, emojis, or filler.
-- Stark high-contrast minimalist styling: `#fafafa` canvas, `#0a0a0a` ink, 1px borders, monospace for addresses/hashes/amounts, tabular numbers; no gradients, glassmorphism, or glow.
+- Stark high-contrast minimalist styling cloned from the deepjudge.ai architecture: `#ede9e5` canvas, `#1a1a1a` ink, `#242422` dark band, `#cbc1f1` lavender accent, 1px hairlines, serif display (Newsreader), sans interface text (Instrument Sans), mono labels and amounts (DM Mono) via `next/font/google`; no gradients, glassmorphism, or glow.
+- The octagonal P mark in `components/LogoMark.tsx` is the only brand logo, used in the header and footer lockup, `app/icon.svg`, and `public/og-image.png` with no text baked into the icon file.
+- Visible copy rules: no em dashes, en dashes, decorative dots, slashes inside prose labels, numbered section badges, or trailing periods on headlines, eyebrows, captions, buttons, or card titles; no AI cliche vocabulary.
 - Keep all 20 SEO/web checks from the dashboard task intact: `app/sitemap.ts`, `app/robots.ts`, no `noindex`, canonical per page, unique title/description per page, one `h1` with strict heading order, descriptive `alt`/generated OG image with width/height/alt, JSON-LD `WebSite` + `SoftwareApplication` in `<head>`, valid internal + external links, minimal client JS, 375px+ responsive, HTTPS canonical via `NEXT_PUBLIC_SITE_URL`, security headers in `next.config.ts`, lowercase slugs, OG/Twitter metadata, `NEXT_PUBLIC_GSC_VERIFICATION` documented in `.env.example`, and `public/llms.txt`.
 - Verify with `npm run lint` and `npm run build` in `apps/web` (zero TypeScript or lint errors) and `git grep -nE "S[A-Z2-7]{55}"` (no secret seeds anywhere staged/tracked).
 

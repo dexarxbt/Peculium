@@ -37,7 +37,7 @@ export const BLOCKED_PROOFS = [
 ] as const;
 
 export const ERROR_TABLE = [
-  { code: 1, variant: "Unauthorized", when: "Transfer not from the wallet, or missing / extra / wrong delegated signer" },
+  { code: 1, variant: "Unauthorized", when: "Transfer not from the wallet, or a missing, extra, or wrong delegated signer" },
   { code: 2, variant: "AgentRevoked", when: "No agent registered (never set or removed with revoke_agent)" },
   { code: 3, variant: "ExceedsPerTxCap", when: "Sum of transfer amounts in the auth entry exceeds per_tx_cap" },
   { code: 4, variant: "ExceedsDailyCap", when: "Today's cumulative spend would exceed daily_cap" },

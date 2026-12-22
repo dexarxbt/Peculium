@@ -1,4 +1,4 @@
-export function formatAmount(units: bigint, decimals: number, code: string): string {
+export function formatUnits(units: bigint, decimals: number): string {
   const negative = units < 0n;
   const abs = negative ? -units : units;
   const scale = 10n ** BigInt(decimals);
@@ -6,7 +6,20 @@ export function formatAmount(units: bigint, decimals: number, code: string): str
   const frac = (abs % scale).toString().padStart(decimals, "0").replace(/0+$/, "");
   const grouped = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   const amount = frac.length > 0 ? `${grouped}.${frac}` : grouped;
-  return `${negative ? "-" : ""}${amount} ${code}`;
+  return `${negative ? "-" : ""}${amount}`;
+}
+
+export function formatAmount(units: bigint, decimals: number, code: string): string {
+  return `${formatUnits(units, decimals)} ${code}`;
+}
+
+export function parseUnits(input: string, decimals: number): bigint | null {
+  const trimmed = input.trim();
+  if (!/^\d+(\.\d+)?$/.test(trimmed)) return null;
+  const [whole, frac = ""] = trimmed.split(".");
+  if (frac.length > decimals) return null;
+  const fracPadded = (frac + "0".repeat(decimals)).slice(0, decimals);
+  return BigInt(whole) * 10n ** BigInt(decimals) + BigInt(fracPadded || "0");
 }
 
 export function shortHash(hash: string): string {

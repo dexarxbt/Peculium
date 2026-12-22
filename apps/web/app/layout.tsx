@@ -1,14 +1,52 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { DM_Mono, Instrument_Sans, Newsreader } from "next/font/google";
+import { LogoMark } from "@/components/LogoMark";
+import { MotionObserver } from "@/components/MotionObserver";
+import { SiteHeader } from "@/components/SiteHeader";
 import { loadDeployment } from "@/lib/deployments";
-import { gscVerification, siteDescription, siteName, siteUrl } from "@/lib/site";
+import {
+  githubContract,
+  githubDemo,
+  githubReadme,
+  githubRepo,
+  gscVerification,
+  siteDescription,
+  siteName,
+  siteUrl,
+} from "@/lib/site";
 import "./globals.css";
+
+const serif = Newsreader({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  variable: "--font-serif",
+  display: "swap",
+});
+
+const sans = Instrument_Sans({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const mono = DM_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-mono",
+  display: "swap",
+});
+
+const shareTitle = "Peculium - Bounded AI wallets enforced at the account layer";
+const shareDescription =
+  "Peculium is a delegated agent policy wallet on Stellar Testnet. Soroban __check_auth enforces per-tx caps, daily spend limits, and allowlists before funds move.";
+const shareAlt = "Peculium octagonal P mark beside the headline Bounded AI wallets enforced at the account layer";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Peculium - delegated agent policy wallet on Stellar Testnet",
+    default: shareTitle,
     template: "%s | Peculium",
   },
   description: siteDescription,
@@ -31,13 +69,15 @@ export const metadata: Metadata = {
     siteName,
     locale: "en_US",
     url: siteUrl,
-    title: "Peculium - delegated agent policy wallet on Stellar Testnet",
-    description: siteDescription,
+    title: shareTitle,
+    description: shareDescription,
+    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: shareAlt }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Peculium - delegated agent policy wallet on Stellar Testnet",
-    description: siteDescription,
+    title: shareTitle,
+    description: shareDescription,
+    images: ["/og-image.png"],
   },
   verification: gscVerification ? { google: gscVerification } : undefined,
   formatDetection: { telephone: false, email: false, address: false },
@@ -46,17 +86,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#fafafa",
+  themeColor: "#ede9e5",
   colorScheme: "light",
 };
-
-const navigation = [
-  { href: "/#policy", label: "Policy" },
-  { href: "/#transactions", label: "Transactions" },
-  { href: "/#blocked-attacks", label: "Blocked attacks" },
-  { href: "/#reproduce", label: "Reproduce" },
-  { href: "/security", label: "Security" },
-];
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -76,8 +108,7 @@ const structuredData = {
       applicationCategory: "FinanceApplication",
       operatingSystem: "Web",
       url: `${siteUrl}/`,
-      description:
-        "Read-only dashboard for a delegated agent policy wallet on Stellar Testnet. It reads policy state from Stellar Testnet RPC and lists verified transactions and simulated attack rejections.",
+      description: shareDescription,
       isAccessibleForFree: true,
     },
   ],
@@ -89,7 +120,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     deployment.explorer.contract ?? `${deployment.explorerBaseUrl}/contract/${deployment.contractId}`;
 
   return (
-    <html lang="en">
+    <html lang="en" className={`${serif.variable} ${sans.variable} ${mono.variable}`}>
       <head>
         <script
           type="application/ld+json"
@@ -98,51 +129,83 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
-        <div className="site">
-          <header className="site-header">
-            <div className="brand-row">
-              <Link href="/" className="brand">
-                Peculium
+        <a className="skip-link" href="#main">
+          Skip to content
+        </a>
+
+        <SiteHeader
+          config={{
+            contractId: deployment.contractId,
+            explorerContractUrl: contractUrl,
+            rpcUrl: deployment.rpcUrl,
+            tokenCode: deployment.token.code,
+            decimals: deployment.token.decimals,
+            githubReadme,
+            githubDemo,
+            githubContract,
+          }}
+        />
+
+        <main id="main">{children}</main>
+
+        <footer className="site-footer">
+          <div className="container footer-inner">
+            <div className="footer-brand">
+              <Link href="/" className="footer-lockup" aria-label="Peculium home">
+                <LogoMark className="footer-mark" />
+                <span>Peculium</span>
               </Link>
-              <span className="badge">Stellar Testnet</span>
+              <p className="footer-note">Delegated agent policy wallet on Stellar Testnet</p>
             </div>
-            <p className="tagline">
-              Delegated agent policy wallet: owner-set caps and recipient allowlist enforced on-chain in{" "}
-              <code>__check_auth</code>.
-            </p>
-            <p className="contract-line">
-              <span className="label">Contract</span>
-              <a
-                href={contractUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Contract ${deployment.contractId} on Stellar Expert (opens in new tab)`}
-              >
-                {deployment.contractId}
-              </a>
-            </p>
-            <nav className="site-nav" aria-label="Primary">
-              {navigation.map((item) => (
-                <Link key={item.href} href={item.href}>
-                  {item.label}
+
+            <div className="footer-cols">
+              <div className="footer-col">
+                <p className="footer-heading">Protocol</p>
+                <Link href="/#policy" className="footer-link">
+                  Policy
                 </Link>
-              ))}
-            </nav>
-          </header>
+                <Link href="/#architecture" className="footer-link">
+                  Architecture
+                </Link>
+                <Link href="/security" className="footer-link">
+                  Security model
+                </Link>
+              </div>
+              <div className="footer-col">
+                <p className="footer-heading">Verify</p>
+                <Link href="/#transactions" className="footer-link">
+                  Live transactions
+                </Link>
+                <Link href="/#proofs" className="footer-link">
+                  Rejection proofs
+                </Link>
+                <a href={githubDemo} className="footer-link" target="_blank" rel="noopener noreferrer">
+                  Demo script
+                </a>
+              </div>
+              <div className="footer-col">
+                <p className="footer-heading">Connect</p>
+                <a href={githubRepo} className="footer-link" target="_blank" rel="noopener noreferrer">
+                  GitHub
+                </a>
+                <a href={contractUrl} className="footer-link" target="_blank" rel="noopener noreferrer">
+                  Stellar Expert
+                </a>
+                <a href="/llms.txt" className="footer-link">
+                  llms.txt
+                </a>
+              </div>
+            </div>
+          </div>
 
-          <main>{children}</main>
+          <div className="container footer-legal">
+            <span>© 2026 Peculium</span>
+            <span>MIT License</span>
+            <span>Stellar Testnet</span>
+          </div>
+        </footer>
 
-          <footer className="site-footer">
-            <span>Peculium on Stellar Testnet</span>
-            <Link href="/security">Security model</Link>
-            <Link href="/llms.txt">llms.txt</Link>
-            <a href="/sitemap.xml">Sitemap</a>
-            <a href="/robots.txt">robots.txt</a>
-            <a href={contractUrl} target="_blank" rel="noopener noreferrer">
-              Contract on Stellar Expert
-            </a>
-          </footer>
-        </div>
+        <MotionObserver />
       </body>
     </html>
   );

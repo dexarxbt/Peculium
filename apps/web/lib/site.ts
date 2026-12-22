@@ -11,6 +11,11 @@ export const siteUrl = (configuredSiteUrl || "https://peculium.example").replace
 
 export const gscVerification = process.env.NEXT_PUBLIC_GSC_VERIFICATION?.trim() || undefined;
 
+export const githubRepo = "https://github.com/dexarxbt/peculium";
+export const githubReadme = `${githubRepo}/blob/main/README.md`;
+export const githubDemo = `${githubRepo}/blob/main/scripts/demo.ts`;
+export const githubContract = `${githubRepo}/blob/main/contracts/peculium/src/lib.rs`;
+
 export const homeMeta = {
   title: "Peculium Testnet dashboard - live policy state and attack proofs",
   description:

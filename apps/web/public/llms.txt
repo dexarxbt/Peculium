@@ -41,12 +41,12 @@ This site is a read-only dashboard. It reads Stellar Testnet RPC directly and us
 
 ## Routes
 
-- / - dashboard: live policy state, daily budget, balances, verified transactions, blocked attack proofs, reproduction commands
+- / - landing dashboard: hero, what is peculium, threat model, live policy state with refresh, policy flow, metrics, verification ledger, technical documentation, pre-footer call to action, footer, and the Inspect Live State modal with a __check_auth policy simulator
 - /security - security model, authentication path, policy checks, error codes, limits
 - /sitemap.xml - XML sitemap
 - /robots.txt - crawler rules and sitemap location
 - /llms.txt - this file
-- /opengraph-image - generated Open Graph image
+- /og-image.png - 1200 by 630 Open Graph image
 
 ## How to verify
 

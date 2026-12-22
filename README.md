@@ -258,47 +258,75 @@ Demo complete: 1 live transaction submitted, 3 attempts rejected at RPC simulati
 
 ## Web dashboard (`apps/web`)
 
-A read-only Next.js 16 App Router dashboard (TypeScript, React Server Components, zero `"use client"` code). It reads the contract's live policy state directly from Stellar Testnet RPC with `@stellar/stellar-sdk` 17.5.0 and reads deployment metadata from `deployments/testnet.json`. There is no database, no backend API, no wallet extension, and no external font or script request. The page is server-rendered on demand (`dynamic = "force-dynamic"`), so balances, caps, daily spend, and ledger day reflect the latest ledger.
+A read-only Next.js 16 App Router dashboard in TypeScript. It reads live policy state directly from Stellar Testnet RPC with `@stellar/stellar-sdk` 17.5.0 and reads deployment metadata from the bundled `apps/web/data/testnet.json`. There is no database, no backend API, no wallet extension, and no runtime request to an external font or script host.
+
+### Layout and visual system
+
+The page follows the layout architecture of deepjudge.ai from top to bottom:
+
+1. Lavender top announcement strip with the Contract ID linked to Stellar Expert.
+2. Sticky primary nav: dark rounded pill, octagonal P mark and Peculium wordmark, center links (Policy, Security, Architecture, Verify dropdown, Resources dropdown), Inspect Live State CTA, and a full-height mobile drawer triggered by Menu and closed by Close.
+3. Editorial hero: serif headline, two-line subtitle, mono anchor line, and an animated bar-pattern strip below.
+4. `what is peculium` origin strip with the Unbounded Key | __check_auth switch and crossfading comparison panel (prompt injection, infinite loop, rogue transfer).
+5. Threat cluster (Prompt Injection, Infinite Loops, Rogue Merchant, Drained Treasury, Arbitrary Calls) around the centered headline, plus three outcome cards (Per-Tx Cap, Daily Spend Limit, Allowlist Gate).
+6. Core capability one: Enforce policy before execution. Live readout of owner, agent, caps, balances, allowlisted token and merchant, allowed function `transfer`, daily spend with an animated budget bar, ledger sequence, copy buttons, and a Refresh live state button that re-runs the RPC reads on the server.
+7. Core capability two: Restrict what agents can sign, send, and invoke. Three interactive cards, then the Verify every rule against live Testnet split with an interactive DOM policy flow diagram (Agent signs, __check_auth, Cap check, Allowlist check, Approved, Rejected) where hover or click shows the exact check and error code.
+8. Oversized metrics row: 12 tests, live per-tx cap, live daily cap, 3 checks, and 100 percent policy logic inside `__check_auth`, with count-up on scroll.
+9. Verification ledger: All, Confirmed, Rejected filter tabs with an animated underline, three-column cards for the two live 2 PUSD transfers (LIVE badge, copy hash, Stellar Expert link) and the three simulated enforce-mode rejections (SIMULATED badge, rule triggered, expandable technical trace with the raw RPC host error and exact diagnostic events).
+10. Dark technical documentation band with three cards (Security Model and Threat Surface, Reproducing the Testnet Deployment, Running the Enforce-Mode Demo Script).
+11. Pre-footer call to action: verify it, Beyond trust, enforcement, View security model, Open GitHub repo.
+12. Three-column footer (Protocol, Verify, Connect) and legal row (2026 Peculium, MIT License, Stellar Testnet).
+
+The design uses the reference palette (#ede9e5 canvas, #1a1a1a ink, #242422 dark band, #cbc1f1 lavender, #e6e0db stat cards), 1px hairlines, 4px to 12px radii, and no gradients, glassmorphism, or glow. The reference site uses the proprietary Suisse Works, Suisse Intl, and Suisse Intl Mono families; this build loads their licensed Google Fonts equivalents through `next/font/google`, self-hosted at build time: Newsreader for display serif, Instrument Sans for interface text, and DM Mono for labels, amounts, and code.
+
+The attached octagonal P mark is the only logo. It lives in `components/LogoMark.tsx` (header and footer lockup), `app/icon.svg` (favicon, dark rounded square with the white mark, no text), and `public/og-image.png` (1200 by 630 social image, rendered from the same mark). No text is baked into the icon file.
+
+### Interactive modal: Inspect Live State
+
+The nav CTA opens a modal with backdrop fade and scale transition, Escape close, focus trap, scroll lock, and focus restoration to the trigger. On open it calls a server action that reads fresh policy state from Testnet RPC. It contains:
+
+- Live summary: agent, per-tx cap, daily cap, daily spend used, remaining budget bar, ledger day, and the current ledger.
+- Fetch live ledger button that calls Stellar Testnet RPC `getLatestLedger` directly from the browser (allowed by the Content Security Policy connect-src list).
+- A working __check_auth policy simulator: recipient (merchant_ok or merchant_bad), function (transfer, approve, transfer_from), and amount in PUSD. Evaluate policy applies the contract guard order against the remaining daily budget: FunctionNotAllowed, MerchantNotAllowed, ExceedsPerTxCap, ExceedsDailyCap, then Approved. Approved runs reduce the session budget; every run is appended to the session trace log.
+
+The simulator is a simulation only. It sends no transaction and mutates no chain state.
+
+### Routes
 
 | Route | Contents |
 |---|---|
-| `/` | Header with project name, one-line description, `Stellar Testnet` badge, and Contract ID linked to Stellar Expert. Live policy state (owner, agent, PUSD SAC, allowlisted merchant, caps, wallet / `merchant_ok` / `merchant_bad` balances, daily budget meter). Verified transactions table (8 setup txs + the two live 2 PUSD demo transfers from `deployments/testnet.json`). Blocked attack proofs with the exact diagnostic event text from `scripts/demo.ts` and the `RPC Simulation Rejections (enforce mode) — not submitted on-chain.` label. Reproduce command block (`npm run demo`). |
-| `/security` | Authentication path, policy checks in `__check_auth`, error-code table (1–9), limits and trust assumptions, verification commands. |
-| `/sitemap.xml`, `/robots.txt` | Generated by `app/sitemap.ts` and `app/robots.ts` from `NEXT_PUBLIC_SITE_URL`. Indexing allowed, no `noindex`. |
-| `/opengraph-image` | Generated 1200×630 PNG via `next/og` (`app/opengraph-image.tsx`), used for `og:image` and `twitter:image` on both pages. |
-| `/llms.txt` | Plain-text summary of Peculium, Contract ID, network, routes, error codes, and verification steps (`apps/web/public/llms.txt`). |
+| `/` | Landing dashboard with the sections above. Dynamic rendering (`force-dynamic`) so every value is read at request time. |
+| `/security` | Security model page in the same visual system: authentication path, policy checks, error table 1 to 9, limits, verification commands. |
+| `/sitemap.xml`, `/robots.txt` | Generated from `NEXT_PUBLIC_SITE_URL` by `app/sitemap.ts` and `app/robots.ts`. |
+| `/og-image.png` | Static 1200 by 630 Open Graph and Twitter image. |
+| `/icon.svg` | Octagonal P favicon. |
+| `/llms.txt` | Plain-text summary of Peculium, Contract ID, network, routes, error codes, and verification steps. |
 
 ### Run the dashboard
 
 ```sh
 cd apps/web
 npm install
-npm run build     # zero TypeScript or lint errors
+npm run build     # runs prebuild sync, then next build; zero TypeScript or lint errors
 npm run lint
 npm run start     # http://localhost:3000
 ```
 
 Environment variables (documented in root `.env.example`; set them in `apps/web/.env.local` or in the hosting build environment):
 
-- `NEXT_PUBLIC_SITE_URL` — canonical HTTPS origin without a trailing slash, e.g. `https://peculium.example`. Used for canonical links, Open Graph URLs, `sitemap.xml`, `robots.txt`, and JSON-LD. Replace the default before deploying.
-- `NEXT_PUBLIC_GSC_VERIFICATION` — Google Search Console HTML-tag verification content value. When set, the layout emits `<meta name="google-site-verification" content="...">`; when empty, the tag is omitted.
+- `NEXT_PUBLIC_SITE_URL` - canonical HTTPS origin without a trailing slash, e.g. `https://peculium.example`. Used for canonical links, Open Graph URLs, `sitemap.xml`, `robots.txt`, and JSON-LD. Replace the default before deploying.
+- `NEXT_PUBLIC_GSC_VERIFICATION` - Google Search Console HTML-tag verification content value. When set, the layout emits `<meta name="google-site-verification" content="...">`; when empty, the tag is omitted.
 
-`apps/web` is self-contained for hosting (for example Vercel with Root Directory = `apps/web`): `lib/deployments.ts` imports the committed `apps/web/data/testnet.json`, which is bundled into the build. `npm run build` runs a `prebuild` step (`scripts/sync-deployments.mjs`) that copies the repo-root `deployments/testnet.json` over that file when the full repository is present; when only `apps/web` is available on the host, the committed copy is used as-is and the build/runtime never reads outside the app directory. `next.config.ts` pins the Turbopack root to `apps/web`.
+`apps/web` is self-contained for hosting (for example Vercel with Root Directory = `apps/web`): `lib/deployments.ts` imports the committed `apps/web/data/testnet.json`, which is bundled into the build. `npm run build` runs a `prebuild` step (`scripts/sync-deployments.mjs`) that copies the repo-root `deployments/testnet.json` over that file when the full repository is present; when only `apps/web` is available on the host, the committed copy is used as-is and the build and runtime never read outside the app directory. `next.config.ts` pins the Turbopack root to `apps/web`.
 
-### SEO and web checks
+### Verification
 
-- `sitemap.xml` and `robots.txt` via App Router metadata routes; both pages are listed and allowed.
-- No `noindex` on public routes (`robots: index, follow` on `/` and `/security`).
-- Absolute canonical link on each page via `alternates.canonical` + `metadataBase`; unique `<title>` and concise `<meta name="description">` per page.
-- One `<h1>` per page (`Peculium Testnet dashboard`, `Security model`); strict `h1` → `h2` → `h3` order.
-- No content images or inline SVGs to caption; the only raster asset is the generated 1200×630 Open Graph PNG with `og:image:alt`, width, and height. Favicon is a 290-byte `app/icon.svg`.
-- JSON-LD `WebSite` + `SoftwareApplication` graph in `<head>`.
-- Open Graph and Twitter `summary_large_image` metadata on both pages.
-- Security headers in `next.config.ts`: `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`; `X-Powered-By` disabled.
-- Minimal client JS: Next.js runtime plus one shared chunk; system font stack; no layout shifts (fixed grid, no late-injected widgets).
-- Responsive down to 375px: verified with headless Chrome at 375×812 and 1440×900 (`document.documentElement.scrollWidth === 375`, no overflowing elements, clean console). The transactions table drops its Detail column under 640px; diagnostic events wrap instead of being clipped; addresses wrap inside cards.
-- All internal links and anchors (`/#policy`, `/#transactions`, `/#blocked-attacks`, `/#reproduce`, `/security`, `/llms.txt`, `/sitemap.xml`, `/robots.txt`) and all Stellar Expert links in the verified transactions table and header return HTTP 200.
-- Lighthouse (via the browser audit) on both `/` and `/security`: Accessibility 1.0, Best Practices 1.0, SEO 1.0, zero failures.
+- `npm run lint` and `npm run build` in `apps/web`: clean, zero TypeScript errors, zero lint errors.
+- Lighthouse via the browser audit on `/` and `/security`: Accessibility 1.0, Best Practices 1.0, SEO 1.0, zero failures.
+- Copy audit of rendered text on both pages: zero em dashes, en dashes, middle dots, bullet dots, AI cliche words, numbered section badges, slashes in prose outside code, or trailing periods on headings, eyebrows, captions, buttons, or card titles. One h1 per page with strict h1 to h2 to h3 order.
+- Metadata: unique title and description per page, canonical links, robots index and follow, JSON-LD WebSite and SoftwareApplication graph in head, Open Graph and Twitter summary_large_image with the 1200 by 630 image and alt text. Security headers include CSP with RPC and Horizon in connect-src, HSTS, nosniff, frame denial, referrer policy, permissions policy, and COOP.
+- Responsive at 375x812 and 1440x900 with headless Chrome: `scrollWidth === innerWidth`, zero overflowing elements, mobile drawer and modal operable at 375px, modal fits within 355px, no console errors, and all reveal elements become visible after scrolling.
+- All internal routes, anchors, and external Stellar Expert and GitHub links return HTTP 200.
 
 ## Secrets hygiene
 

@@ -25,6 +25,21 @@ export type PolicyResult =
   | { ok: true; snapshot: PolicySnapshot; ledger: number }
   | { ok: false; error: string };
 
+// Serializable shape for client components and server actions; bigint values
+// cross the boundary as decimal strings.
+export type ClientPolicyState =
+  | {
+      ok: true;
+      ledger: number;
+      agent: string | null;
+      perTxCap: string;
+      dailyCap: string;
+      day: string;
+      spent: string;
+      walletBalance: string;
+    }
+  | { ok: false; error: string };
+
 // The SAC reverts with TrustlineMissingError (contract error #13) when a
 // G-account has never held the asset; for the dashboard that balance is zero.
 const TRUSTLINE_MISSING = "Error(Contract, #13)";
