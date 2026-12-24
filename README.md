@@ -1,85 +1,67 @@
-# Peculium
+<div align="center">
 
-A delegated AI-agent policy wallet on Stellar, built as a Soroban custom account (smart wallet), plus a reproducible Testnet proof runner.
+<a href="https://peculiumos.vercel.app/"><img src="apps/web/app/icon.svg" alt="Peculium" width="68" height="68" /></a>
 
-The owner sets spending policy; an AI agent (a delegated `Address`, via CAP-71 delegated signers) can only move allowlisted tokens to allowlisted merchants, bounded by a per-transaction cap and a daily cap anchored to the ledger clock. `__check_auth` enforces the full `(token_contract, function_symbol, recipient)` policy and rejects everything else.
+<h1>Peculium</h1>
 
-See [AGENTS.md](AGENTS.md) for the agreed constraints, error codes, and verification requirements.
+**Account-layer spending policy for autonomous AI agents on Stellar.**
 
-## Layout
+Delegated CAP-71 signers move funds inside strict on-chain bounds enforced by Soroban `__check_auth`.<br />
+No off-chain relayers, no custodial middleware, no unbounded keys.
 
-```text
-.
-├── contracts
-│   └── peculium
-│       ├── src
-│       │   ├── lib.rs      # contract implementation (#![no_std])
-│       │   └── test.rs     # host unit tests
-│       └── Cargo.toml
-├── scripts
-│   └── demo.ts             # Testnet proof runner (npm run demo)
-├── apps
-│   └── web                 # read-only Next.js dashboard (App Router + TypeScript)
-├── deployments
-│   └── testnet.json        # non-secret Testnet deployment metadata
-├── Cargo.toml              # workspace root (soroban-sdk = "30.0.0")
-├── package.json            # @stellar/stellar-sdk 17.5.0, "demo" script
-├── .env.example            # variable names only; .env is gitignored
-├── AGENTS.md
-└── README.md
-```
+[![Live Dashboard](https://img.shields.io/badge/Live_Dashboard-peculiumos.vercel.app-0E0F0E?style=flat-square)](https://peculiumos.vercel.app/)
+[![Soroban Contract](https://img.shields.io/badge/Soroban_Contract-Testnet-0A5C46?style=flat-square)](https://stellar.expert/explorer/testnet/contract/CBNVVJ3JLM67QA6RKLNDRYL3XQ4IMWWHGAWRTMSIC3Q4FDSI5IS7IUGV)
+![Tests](https://img.shields.io/badge/Tests-12_Passing-111110?style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-55524C?style=flat-square)
 
-## Contract API
+[Live Dashboard](https://peculiumos.vercel.app/) · [Security Model](https://peculiumos.vercel.app/security) · [Contract on Stellar Expert](https://stellar.expert/explorer/testnet/contract/CBNVVJ3JLM67QA6RKLNDRYL3XQ4IMWWHGAWRTMSIC3Q4FDSI5IS7IUGV) · [Proof Runner](#proof-runner)
 
-| Function | Auth | Purpose |
+</div>
+
+<a href="https://peculiumos.vercel.app/"><img src="apps/web/public/og-image.png" alt="Peculium - Bounded AI wallets enforced at the account layer" width="100%" /></a>
+
+## Why Peculium exists
+
+Autonomous agents need spending authority, but a raw private key gives them the entire treasury. A prompt injection, a runaway loop, or a hallucinated recipient turns signing power into an unbounded loss, and off-chain guardrails fail open when the model or the relayer is compromised.
+
+Peculium moves the spending policy into the account itself. The owner registers a revocable CAP-71 `AddressWithDelegates` agent signer, and Soroban invokes `__check_auth` on every authorization to enforce the function, token, merchant, per-transaction cap, and daily cap before funds move.
+
+![Peculium authorization architecture from agent signer through __check_auth gates to approved and rejected branches](docs/architecture.svg)
+
+![Unbounded key compared with Peculium across prompt injection, infinite loop, and rogue merchant](docs/comparison.svg)
+
+## Live proof
+
+![Per-transaction cap ceiling and daily spend budget with approved and rejected transfers](docs/policy-bounds.svg)
+
+**Contract** `CBNVVJ3JLM67QA6RKLNDRYL3XQ4IMWWHGAWRTMSIC3Q4FDSI5IS7IUGV` · **Policy** `per_tx_cap` 5 PUSD (`50000000`) and `daily_cap` 100 PUSD (`1000000000`) · **WASM** `807b1685432f40c416bf2d6bf5f189d5ffda808f8c7b57c4120aadce24a101a5` (`9,902 bytes`)
+
+| Proof | Transaction or result | State |
 |---|---|---|
-| `__constructor(owner, per_tx_cap, daily_cap)` | — | One-time setup; validates caps (`InvalidPolicy`). |
-| `set_agent(agent)` | owner | Register/rotate the delegated agent; rejects self/mutual delegation loops (`DelegationLoop`). |
-| `revoke_agent()` | owner | Remove the agent; later authorizations fail with `AgentRevoked`. |
-| `set_caps(per_tx_cap, daily_cap)` | owner | Update caps (`InvalidPolicy` if not `0 < per_tx_cap <= daily_cap`). |
-| `allow_merchant(token, merchant)` | owner | Allow a `(token, recipient)` pair (idempotent). |
-| `revoke_merchant(token, merchant)` | owner | Remove a pair; the token stops being known when its last pair is removed. |
-| `agent()`, `per_tx_cap()`, `daily_cap()`, `daily_spend()` | — | Read-only policy views. |
-| `__check_auth(payload, signature, contexts)` | host | Enforce policy and forward authorization to the registered agent. |
+| Valid `2 PUSD` transfer to `merchant_ok` (Run 1) | [`38c0e891d2922e86a85bb2cb545ec98d4a2f2c7b4259c03e929038a2c809b753`](https://stellar.expert/explorer/testnet/tx/38c0e891d2922e86a85bb2cb545ec98d4a2f2c7b4259c03e929038a2c809b753) | Submitted, `SUCCESS` |
+| Valid `2 PUSD` transfer to `merchant_ok` (Run 2) | [`8b09dbcf64e4c5a4bfa094706f8cee74bde10f49dcc01881c159ea9674e52584`](https://stellar.expert/explorer/testnet/tx/8b09dbcf64e4c5a4bfa094706f8cee74bde10f49dcc01881c159ea9674e52584) | Submitted, `SUCCESS` |
+| Overspend `6 PUSD` (`> 5 PUSD` cap) | `ExceedsPerTxCap (#3)` | Enforce Simulation |
+| Rogue recipient `1 PUSD` to `merchant_bad` | `MerchantNotAllowed (#6)` | Enforce Simulation |
+| Approval bypass `approve(merchant_bad, 1 PUSD)` | `FunctionNotAllowed (#7)` | Enforce Simulation |
 
-## Build and test
+Blocked attempts run through RPC `simulateTransaction` with `authMode: "enforce"` and are never signed, submitted, or written to state. Because the Soroban host masks custom-account `__check_auth` errors as `Error(Auth, InvalidAction)` at the call boundary, the proof runner decodes the exact typed contract error code from the simulation diagnostic events (for example `{"type":"contract","code":3}`).
 
-Run from the repository root on macOS, Linux, WSL, or Windows. Prerequisites: Rust stable with the `wasm32v1-none` target (`rustup target add wasm32v1-none`) and `stellar-cli` 30.1.0.
+<details>
+<summary>Deployment identities and setup transactions</summary>
 
-```sh
-cargo test                 # 12 unit tests, zero warnings
-stellar contract build     # → target/wasm32v1-none/release/peculium.wasm
-```
+**Identities**
 
-`test.rs` drives the wallet through a real Stellar Asset Contract with explicit authorization entries carrying delegated signers, so the tests exercise the same `require_auth` → `__check_auth` → `delegate_auth` path as on-chain transactions. Because the host masks `__check_auth` failures as opaque auth errors at the call boundary, assertions on the typed error variant read the wallet's contract error from the host diagnostic events.
-
-## Testnet deployment
-
-All values below are also machine-readable in [deployments/testnet.json](deployments/testnet.json).
-
-| Item | Value |
+| Role | Value |
 |---|---|
-| Network | Stellar Testnet (`Test SDF Network ; September 2015`) |
-| RPC | `https://soroban-testnet.stellar.org` |
-| Contract ID | `CBNVVJ3JLM67QA6RKLNDRYL3XQ4IMWWHGAWRTMSIC3Q4FDSI5IS7IUGV` |
-| Explorer | https://stellar.expert/explorer/testnet/contract/CBNVVJ3JLM67QA6RKLNDRYL3XQ4IMWWHGAWRTMSIC3Q4FDSI5IS7IUGV |
-| WASM hash | `807b1685432f40c416bf2d6bf5f189d5ffda808f8c7b57c4120aadce24a101a5` |
-| WASM file | `target/wasm32v1-none/release/peculium.wasm` (9,902 bytes) |
-| Token | `PUSD:GDX7QTRWM4FQV3ETJJCUUTET6XM2W5KI26JGIH5E3NNH6GXCUSY2X7IO` — a throwaway test token (7 decimals), **not** real USDC |
-| Token SAC | `CAPTY7TO4NY7HTU2DGEEBHLH5SMP4HCR2TCL4MA7E6DYHC4PITGJ364B` |
-| Policy | `per_tx_cap` 5 PUSD (`50000000`), `daily_cap` 100 PUSD (`1000000000`), allowlist `(PUSD SAC, merchant_ok)` |
-| Wallet balance | 1,000,000 PUSD minted to the wallet contract |
-
-Throwaway Testnet identities (generated with `stellar keys generate <name> --network testnet --fund`; only public keys are recorded here, the secrets live in the local CLI keystore and `.env`):
-
-| Identity | Public key |
-|---|---|
-| `owner` (also PUSD issuer/admin) | `GDX7QTRWM4FQV3ETJJCUUTET6XM2W5KI26JGIH5E3NNH6GXCUSY2X7IO` |
+| `token_sac` | `CAPTY7TO4NY7HTU2DGEEBHLH5SMP4HCR2TCL4MA7E6DYHC4PITGJ364B` |
+| `owner` (also PUSD issuer and admin) | `GDX7QTRWM4FQV3ETJJCUUTET6XM2W5KI26JGIH5E3NNH6GXCUSY2X7IO` |
 | `agent` | `GABEO375TNHBEPR42J33MCCNHYKRHDTK4SOAB3G2F6QLYDNJEL2EEJQK` |
 | `merchant_ok` | `GAWCCY5OZUA6DGLKL7VWY5YQ4DFFJBBMHXN2SXY5IDPLVQYCKNFADH3F` |
 | `merchant_bad` | `GDERKBSWGLA3X4LEF4RK5OIMH2ZQCFVFVN25PXPOHXGCTLAS63Z3JS6N` |
 
-### Setup transactions (all submitted on Testnet)
+Asset `PUSD:GDX7QTRWM4FQV3ETJJCUUTET6XM2W5KI26JGIH5E3NNH6GXCUSY2X7IO` is a throwaway test token with 7 decimals, not real USDC. The wallet contract holds 1,000,000 PUSD minted during setup.
+
+**Setup transactions**
 
 | Step | Transaction |
 |---|---|
@@ -92,11 +74,83 @@ Throwaway Testnet identities (generated with `stellar keys generate <name> --net
 | `merchant_ok` trustline for PUSD | [`11537a84a34caa05c9e01842963d2b31e4315f198099513a9e8d12a0481c24be`](https://stellar.expert/explorer/testnet/tx/11537a84a34caa05c9e01842963d2b31e4315f198099513a9e8d12a0481c24be) |
 | `merchant_bad` trustline for PUSD | [`dd888eb1ea0021189be2b9d5b7958ca9c7688e5b916e5fd95529b15274bf814d`](https://stellar.expert/explorer/testnet/tx/dd888eb1ea0021189be2b9d5b7958ca9c7688e5b916e5fd95529b15274bf814d) |
 
-The market merchants need a classic trustline because the Stellar Asset Contract pays G-address recipients through their trustline entries (a missing trustline reverts with `TrustlineMissingError`, SAC code 13).
+</details>
 
-### Reproducing the deployment (fresh clone)
+## Contract API
 
-Prerequisites: Rust stable with the `wasm32v1-none` target (`rustup target add wasm32v1-none`), `stellar-cli` 30.1.0, and Node 22.18+ (verified on 24.13). Run from the repository root in bash or zsh:
+```rust
+#[contractimpl]
+impl Peculium {
+    // one-time deployment
+    pub fn __constructor(env: Env, owner: Address, per_tx_cap: i128, daily_cap: i128);
+
+    // owner-only policy management
+    pub fn set_agent(env: Env, agent: Address);
+    pub fn revoke_agent(env: Env);
+    pub fn set_caps(env: Env, per_tx_cap: i128, daily_cap: i128);
+    pub fn allow_merchant(env: Env, token: Address, merchant: Address);
+    pub fn revoke_merchant(env: Env, token: Address, merchant: Address);
+
+    // read-only views
+    pub fn agent(env: Env) -> Option<Address>;
+    pub fn per_tx_cap(env: Env) -> i128;
+    pub fn daily_cap(env: Env) -> i128;
+    pub fn daily_spend(env: Env) -> (u64, i128); // (ledger day, spent)
+
+    // CustomAccountInterface
+    fn __check_auth(
+        env: Env,
+        payload: Bytes,
+        signature: Val,
+        contexts: Vec<Context>,
+    ) -> Result<(), Error>;
+}
+```
+
+## Repository structure
+
+```text
+.
+├── contracts/peculium/src/   # lib.rs contract (#![no_std]) and test.rs host unit tests
+├── scripts/demo.ts           # Stellar Testnet proof runner (npm run demo)
+├── apps/web/                 # read-only Next.js 16 App Router dashboard
+├── deployments/testnet.json  # non-secret deployment metadata
+├── docs/                     # architecture.svg, comparison.svg, policy-bounds.svg
+├── AGENTS.md
+└── README.md
+```
+
+## Quickstart
+
+### 1. Build and test contract
+
+Requirements: Rust stable with the `wasm32v1-none` target (`rustup target add wasm32v1-none`) and `stellar-cli` 30.1.0.
+
+```sh
+cargo test                 # 12 host unit tests, zero warnings
+stellar contract build     # target/wasm32v1-none/release/peculium.wasm
+```
+
+`test.rs` exercises the real Stellar Asset Contract authorization path with explicit delegated signers, covering `require_auth`, `__check_auth`, `delegate_auth`, caps, allowlists, daily reset, revocation, and delegation loops.
+
+### 2. Run dashboard locally
+
+Requires Node.js 22.18+.
+
+```sh
+cd apps/web
+npm install
+npm run build
+npm run start              # http://localhost:3000
+```
+
+Set `NEXT_PUBLIC_SITE_URL` to the canonical HTTPS origin for links, metadata, sitemap, and robots output, and set `NEXT_PUBLIC_GSC_VERIFICATION` to emit the Google Search Console verification tag. The dashboard is self-contained for hosting with Root Directory set to `apps/web`; `npm run build` refreshes its bundled `data/testnet.json` from `deployments/testnet.json` when the full repository is present.
+
+<a id="proof-runner"></a>
+
+### 3. Proof runner
+
+Requires Node.js 22.18+ and `@stellar/stellar-sdk` 17.5.0. These commands deploy a fresh instance and run the proof runner against it:
 
 ```sh
 stellar keys generate owner --network testnet --fund
@@ -128,11 +182,7 @@ stellar contract invoke --id "$CONTRACT_ID" --source-account owner --network tes
 stellar contract invoke --id "$TOKEN_ID" --source-account owner --network testnet -- mint --to "$CONTRACT_ID" --amount 10000000000000
 stellar tx new change-trust --source-account merchant_ok --line "$ASSET" --network testnet
 stellar tx new change-trust --source-account merchant_bad --line "$ASSET" --network testnet
-```
 
-Then run the proof runner against the new deployment from the same shell. Export every variable before `npm run demo`; `CONTRACT_ID` and `TOKEN_ID` are the values captured above:
-
-```sh
 export CONTRACT_ID TOKEN_ID
 export MERCHANT_OK="$MERCHANT_OK_PUB"
 export MERCHANT_BAD="$MERCHANT_BAD_PUB"
@@ -143,49 +193,10 @@ npm install
 npm run demo
 ```
 
-With any of `CONTRACT_ID`, `TOKEN_ID`, `MERCHANT_OK`, or `MERCHANT_BAD` set, `scripts/demo.ts` uses those values instead of `deployments/testnet.json` and does not compare the owner/agent keys against the committed metadata. The committed `deployments/testnet.json` and the web dashboard still point at the original contract; to point the dashboard at your new deployment, update `deployments/testnet.json` and run `npm run build` in `apps/web` (its `prebuild` step refreshes `apps/web/data/testnet.json`).
+Setting any of `CONTRACT_ID`, `TOKEN_ID`, `MERCHANT_OK`, or `MERCHANT_BAD` runs the proof runner against that deployment instead of the committed metadata. Caps, daily spend, and balances are always read from chain. For the committed deployment, copy `.env.example` to `.env` and populate `OWNER_SECRET` and `AGENT_SECRET` from the local Stellar CLI keystore.
 
-## Proof runner (`npm run demo`)
-
-Requires Node.js 22.18+ (verified on 24.13; uses `--env-file-if-exists` and unflagged native TypeScript type stripping) and `@stellar/stellar-sdk` 17.5.0.
-
-By default `npm run demo` verifies the committed Testnet contract in `deployments/testnet.json` (`CBNVVJ3J…IUGV`) and requires `OWNER_SECRET` and `AGENT_SECRET` to match the owner and agent recorded there. Running it against that existing Testnet contract therefore requires the original throwaway secrets, which are not committed; a fresh clone does not have those identities in its local Stellar CLI keystore. To run against your own clean deployment, follow [Reproducing the deployment (fresh clone)](#reproducing-the-deployment-fresh-clone) above and export the override variables it lists.
-
-```sh
-npm install
-cp .env.example .env   # then fill OWNER_SECRET and AGENT_SECRET (see below)
-npm run demo
-```
-
-`.env` is gitignored and holds only the throwaway owner and agent secrets. Export them from the local Stellar CLI keystore:
-
-```sh
-stellar keys secret owner   # -> OWNER_SECRET
-stellar keys secret agent   # -> AGENT_SECRET
-```
-
-Optional overrides (documented in `.env.example`): `CONTRACT_ID`, `TOKEN_ID`, `MERCHANT_OK`, `MERCHANT_BAD`. When any is set, the runner uses the override values (falling back to `deployments/testnet.json` for the rest) and skips the key-versus-metadata check. Caps, daily spend, and balances are always read from the chain, so any valid policy works. `OWNER_SECRET` and `AGENT_SECRET` are required in both modes. The merchant identities never sign anything in the demo, so their secrets are not needed.
-
-What the runner does:
-
-- **[a] Initial policy state** — reads `agent`, `per_tx_cap`, `daily_cap`, `daily_spend`, and PUSD balances straight from Testnet via RPC simulation.
-- **[b] Valid 2 PUSD transfer to `merchant_ok`** — builds a CAP-71 `AddressWithDelegates` authorization entry for the wallet (delegated signer = `agent`, signed by the agent key), simulates it in `enforce` auth mode, assembles it with the simulated footprint/resource fee, signs the envelope with `owner`, **submits it to Testnet**, and waits for `SUCCESS`. Prints the real tx hash and Stellar Expert URL.
-- **[c] Overspend attempt (6 PUSD > 5 PUSD per-tx cap)** — an RPC `simulateTransaction` call in `enforce` mode; the host runs the wallet's `__check_auth` and rejects with `Error(Contract, #3)` = `ExceedsPerTxCap`. Never submitted.
-- **[d] Rogue merchant attempt (1 PUSD to `merchant_bad`)** — same simulated flow, rejected with `Error(Contract, #6)` = `MerchantNotAllowed`. Never submitted.
-- **[e] `approve` bypass attempt** — same simulated flow calling `approve(wallet → merchant_bad, 1 PUSD, …)`, rejected with `Error(Contract, #7)` = `FunctionNotAllowed`. Never submitted.
-- **[f] State read back** — confirms the daily spend counter moved by exactly the one submitted transfer, and that the three blocked simulations changed nothing (daily spend delta, merchant balances, zero allowance).
-
-### Honest note: live transactions vs simulated rejections
-
-- **Live submitted transactions:** only the 2 PUSD transfer in [b] (plus the setup transactions listed above). [b] has a real Testnet tx hash and Stellar Expert link, and its effects are in ledger state.
-- **Simulated rejections:** [c], [d], and [e] are never signed into envelopes and never sent to the network. They are real `simulateTransaction` calls (`authMode: "enforce"`) against current Testnet ledger state, so the Soroban host executes the token contract and the wallet's `__check_auth` and rejects them for real — but no transaction hash exists for them and no state changes.
-- **About the raw host error:** the RPC's top-level `error` string is `HostError: Error(Auth, InvalidAction)` because the host deliberately masks custom-account `__check_auth` failures as an opaque auth error at the call boundary. The wallet's typed error code is preserved in the simulation's diagnostic events (`topics=["error",{"type":"contract","code":3}]` etc.), which the runner prints verbatim alongside the decoded error name (`ExceedsPerTxCap`, `MerchantNotAllowed`, `FunctionNotAllowed`).
-
-### Safe re-runs
-
-`npm run demo` never re-deploys or re-initializes anything. Each run builds a fresh delegated auth entry with a random nonce (so it cannot collide with a nonce an earlier run consumed) and reads a fresh source-account sequence number, then submits one new 2 PUSD transfer. The daily counter therefore rises by 2 PUSD per run; the 100 PUSD daily cap allows 50 runs per ledger day, and the script pre-checks the remaining daily allowance and exits with a clear message instead of submitting a doomed transfer. The runner was executed twice back-to-back: the first run moved `daily_spend` from 0 to 2 PUSD (`38c0e891…`), the second from 2 to 4 PUSD (`8b09dbcf64e4c5a4bfa094706f8cee74bde10f49dcc01881c159ea9674e52584`), with all blocked-attempt checks still passing.
-
-### Demo output (first run, exact)
+<details>
+<summary>First-run demo output</summary>
 
 ```text
 > peculium@0.1.0 demo
@@ -256,80 +267,13 @@ Peculium Testnet demo
 Demo complete: 1 live transaction submitted, 3 attempts rejected at RPC simulation.
 ```
 
-## Web dashboard (`apps/web`)
+</details>
 
-A read-only Next.js 16 App Router dashboard in TypeScript. It reads live policy state directly from Stellar Testnet RPC with `@stellar/stellar-sdk` 17.5.0 and reads deployment metadata from the bundled `apps/web/data/testnet.json`. There is no database, no backend API, no wallet extension, and no runtime request to an external font or script host.
+## Security and verification
 
-### Layout and visual system
+- **Zero custody.** The smart account holds no private key. The owner controls policy, the agent is a revocable CAP-71 delegated signer, and every authorization is enforced on chain inside `__check_auth`.
+- **No secret seeds in git.** `.env` is gitignored; `git grep -nE "S[A-Z2-7]{55}"` returns empty.
+- **Static and live checks pass.** `12/12` Rust unit tests with zero warnings; `cargo test`, `stellar contract build`, and `apps/web` `npm run lint` / `npm run build` are clean; the dashboard passes WCAG AA and responsive checks at 375px and 1440px.
+- **Full threat surface and error codes `#1` through `#9`.** See the [security model](https://peculiumos.vercel.app/security).
 
-The page follows the layout architecture of deepjudge.ai from top to bottom:
-
-1. Mint top announcement strip with the Contract ID linked to Stellar Expert.
-2. Sticky primary nav: dark rounded pill, octagonal P mark and Peculium wordmark, center links (Policy, Security, Architecture, Verify dropdown, Resources dropdown), Inspect Live State CTA, and a full-height mobile drawer triggered by Menu and closed by Close.
-3. Editorial hero: serif headline, two-line subtitle, mono anchor line, and a live 3D bounded ledger tape below. Monolithic transaction blocks ride an isometric stone rail beneath a crimson per-tx cap plane; compliant blocks stay under the ceiling, the leading block carries a pulsing matte mint cap, and over-limit blocks turn translucent crimson above the plane, separate, and clip as they pass the cap gate. Hover or pointer focus pauses the conveyor and shows a compact approved or rejected readout. Reduced motion renders a static frame.
-4. `what is peculium` origin strip with the Unbounded Key | __check_auth switch and crossfading comparison panel (prompt injection, infinite loop, rogue transfer).
-5. Threat cluster (Prompt Injection, Infinite Loops, Rogue Merchant, Drained Treasury, Arbitrary Calls) around the centered headline, plus three outcome cards (Per-Tx Cap, Daily Spend Limit, Allowlist Gate).
-6. Core capability one: Enforce policy before execution. Live readout of owner, agent, caps, balances, allowlisted token and merchant, allowed function `transfer`, daily spend with an animated budget bar, ledger sequence, copy buttons, and a Refresh live state button that re-runs the RPC reads on the server.
-7. Core capability two: Restrict what agents can sign, send, and invoke. Three interactive cards, then the Verify every rule against live Testnet split with an interactive DOM policy flow diagram (Agent signs, __check_auth, Cap check, Allowlist check, Approved, Rejected) where hover or click shows the exact check and error code.
-8. Oversized metrics row: 12 tests, live per-tx cap, live daily cap, 3 checks, and 100 percent policy logic inside `__check_auth`, with count-up on scroll.
-9. Verification ledger: All, Confirmed, Rejected filter tabs with an animated underline, three-column cards for the two live 2 PUSD transfers (LIVE badge, copy hash, Stellar Expert link) and the three simulated enforce-mode rejections (SIMULATED badge, rule triggered, expandable technical trace with the raw RPC host error and exact diagnostic events).
-10. Dark technical documentation band with three cards (Security Model and Threat Surface, Reproducing the Testnet Deployment, Running the Enforce-Mode Demo Script).
-11. Pre-footer call to action: verify it, Beyond trust, enforcement, View security model, Open GitHub repo.
-12. Three-column footer (Protocol, Verify, Connect) and legal row (2026 Peculium, MIT License, Stellar Testnet).
-
-The Peculium palette is #F6F4F1 page surface, #EBE9E4 secondary and stat card surface, #111110 primary black text, #55524C muted text, #D3CFC7 hairline borders and dividers, #0E0F0E dark nav pill, docs band, and footer, #C9FFF0 matte mint accent paired with #0E0F0E text, #0A5C46 mint text on light surfaces, and #FF0033 crimson for rejection states and the 3D hero ceiling plane with #FFF0F3 alert tint. Radii stay 4px to 12px with no gradients, glassmorphism, or glow. The reference site uses the proprietary Suisse Works, Suisse Intl, and Suisse Intl Mono families; this build loads their licensed Google Fonts equivalents through `next/font/google`, self-hosted at build time: Newsreader for display serif, Instrument Sans for interface text, and DM Mono for labels, amounts, and code.
-
-The attached octagonal P mark is the only logo. It lives in `components/LogoMark.tsx` (header and footer lockup), `app/icon.svg` (favicon, dark rounded square with the white mark, no text), and `public/og-image.png` (1200 by 630 social image, rendered from the same mark). No text is baked into the icon file.
-
-### Interactive modal: Inspect Live State
-
-The nav CTA opens a modal with backdrop fade and scale transition, Escape close, focus trap, scroll lock, and focus restoration to the trigger. On open it calls a server action that reads fresh policy state from Testnet RPC. It contains:
-
-- Live summary: agent, per-tx cap, daily cap, daily spend used, remaining budget bar, ledger day, and the current ledger.
-- Fetch live ledger button that calls Stellar Testnet RPC `getLatestLedger` directly from the browser (allowed by the Content Security Policy connect-src list).
-- A working __check_auth policy simulator: recipient (merchant_ok or merchant_bad), function (transfer, approve, transfer_from), and amount in PUSD. Evaluate policy applies the contract guard order against the remaining daily budget: FunctionNotAllowed, MerchantNotAllowed, ExceedsPerTxCap, ExceedsDailyCap, then Approved. Approved runs reduce the session budget; every run is appended to the session trace log.
-
-The simulator is a simulation only. It sends no transaction and mutates no chain state.
-
-### Routes
-
-| Route | Contents |
-|---|---|
-| `/` | Landing dashboard with the sections above. Dynamic rendering (`force-dynamic`) so every value is read at request time. |
-| `/security` | Security model page in the same visual system: authentication path, policy checks, error table 1 to 9, limits, verification commands. |
-| `/sitemap.xml`, `/robots.txt` | Generated from `NEXT_PUBLIC_SITE_URL` by `app/sitemap.ts` and `app/robots.ts`. |
-| `/og-image.png` | Static 1200 by 630 Open Graph and Twitter image. |
-| `/icon.svg` | Octagonal P favicon. |
-| `/llms.txt` | Plain-text summary of Peculium, Contract ID, network, routes, error codes, and verification steps. |
-
-### Run the dashboard
-
-```sh
-cd apps/web
-npm install
-npm run build     # runs prebuild sync, then next build; zero TypeScript or lint errors
-npm run lint
-npm run start     # http://localhost:3000
-```
-
-Environment variables (documented in root `.env.example`; set them in `apps/web/.env.local` or in the hosting build environment):
-
-- `NEXT_PUBLIC_SITE_URL` - canonical HTTPS origin without a trailing slash, e.g. `https://peculium.example`. Used for canonical links, Open Graph URLs, `sitemap.xml`, `robots.txt`, and JSON-LD. Replace the default before deploying.
-- `NEXT_PUBLIC_GSC_VERIFICATION` - Google Search Console HTML-tag verification content value. When set, the layout emits `<meta name="google-site-verification" content="...">`; when empty, the tag is omitted.
-
-`apps/web` is self-contained for hosting (for example Vercel with Root Directory = `apps/web`): `lib/deployments.ts` imports the committed `apps/web/data/testnet.json`, which is bundled into the build. `npm run build` runs a `prebuild` step (`scripts/sync-deployments.mjs`) that copies the repo-root `deployments/testnet.json` over that file when the full repository is present; when only `apps/web` is available on the host, the committed copy is used as-is and the build and runtime never read outside the app directory. `next.config.ts` pins the Turbopack root to `apps/web`.
-
-### Verification
-
-- `npm run lint` and `npm run build` in `apps/web`: clean, zero TypeScript errors, zero lint errors.
-- Lighthouse via the browser audit on `/` and `/security`: Accessibility 1.0, Best Practices 1.0, SEO 1.0, zero failures.
-- Copy audit of rendered text on both pages: zero em dashes, en dashes, middle dots, bullet dots, AI cliche words, numbered section badges, slashes in prose outside code, or trailing periods on headings, eyebrows, captions, buttons, or card titles. One h1 per page with strict h1 to h2 to h3 order.
-- Metadata: unique title and description per page, canonical links, robots index and follow, JSON-LD WebSite and SoftwareApplication graph in head, Open Graph and Twitter summary_large_image with the 1200 by 630 image and alt text. Security headers include CSP with RPC and Horizon in connect-src, HSTS, nosniff, frame denial, referrer policy, permissions policy, and COOP.
-- Responsive at 375x812 and 1440x900 with headless Chrome: `scrollWidth === innerWidth`, zero overflowing elements, mobile drawer and modal operable at 375px, modal fits within 355px, no console errors, and all reveal elements become visible after scrolling.
-- All internal routes, anchors, and external Stellar Expert and GitHub links return HTTP 200.
-
-## Secrets hygiene
-
-- `.env` (owner/agent Testnet secrets) is gitignored, along with `.env.*`, `*.key`, `*.secret`, `*.pem`, `keys/`, `.secrets/`, `node_modules/`, `.next/`, and `target/`; `.env.example` contains only names and placeholders.
-- Stellar CLI identities live outside the repo in the Stellar CLI config directory (on this project's setup, `~/.config/stellar/identity/`).
-- `git grep -nE "S[A-Z2-7]{55}"` prints nothing: no secret seed is present in any tracked/staged file.
+<p align="center">MIT License · Built on Stellar Soroban · peculiumos.vercel.app</p>
