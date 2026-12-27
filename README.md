@@ -113,6 +113,7 @@ impl Peculium {
 .
 ├── contracts/peculium/src/   # lib.rs contract (#![no_std]) and test.rs host unit tests
 ├── scripts/demo.ts           # Stellar Testnet proof runner (npm run demo)
+├── examples/agent-tool.ts    # standalone LLM tool-calling payment example
 ├── apps/web/                 # read-only Next.js 16 App Router dashboard
 ├── deployments/testnet.json  # non-secret deployment metadata
 ├── docs/                     # architecture.svg, comparison.svg, policy-bounds.svg
@@ -269,11 +270,17 @@ Demo complete: 1 live transaction submitted, 3 attempts rejected at RPC simulati
 
 </details>
 
+### Agent integration
+
+[`examples/agent-tool.ts`](examples/agent-tool.ts) exports `payMerchant({ token, recipient, amountPusd })` for LLM tool-calling loops. It simulates in `authMode: "enforce"` first and returns `{ ok: false, errorCode, errorName, rawHostError, message }` on policy denial so the agent loop can recover without an exception.
+
 ## Security and verification
 
 - **Zero custody.** The smart account holds no private key. The owner controls policy, the agent is a revocable CAP-71 delegated signer, and every authorization is enforced on chain inside `__check_auth`.
 - **No secret seeds in git.** `.env` is gitignored; `git grep -nE "S[A-Z2-7]{55}"` returns empty.
 - **Static and live checks pass.** `12/12` Rust unit tests with zero warnings; `cargo test`, `stellar contract build`, and `apps/web` `npm run lint` / `npm run build` are clean; the dashboard passes WCAG AA and responsive checks at 375px and 1440px.
+- **Ledger-day boundary tradeoff.** `daily_spend` resets on the fixed ledger-day boundary (`timestamp / 86,400`). Spending `100 PUSD` immediately before rollover and `100 PUSD` immediately after can move `200 PUSD` across the boundary. This is a deliberate storage and transaction-footprint tradeoff versus a rolling 24-hour ring buffer; lower the daily cap or add off-chain alerting if that burst window matters.
+- **Native CAP-71 delegation on Protocol 27.** Peculium uses CAP-71 delegated signers (`AddressWithDelegates` and `__check_auth` delegation) so the Stellar host verifies delegated agent signatures in a single authorization flow without extra proxy contracts or double simulations.
 - **Full threat surface and error codes `#1` through `#9`.** See the [security model](https://peculiumos.vercel.app/security).
 
 <p align="center">MIT License · Built on Stellar Soroban · peculiumos.vercel.app</p>

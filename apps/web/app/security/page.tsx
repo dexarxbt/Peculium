@@ -46,6 +46,11 @@ export default function SecurityPage() {
           <h2 id="auth-heading" className="security-heading">
             Authentication path
           </h2>
+          <p className="security-text">
+            Peculium uses native CAP-71 delegated signers (<code>AddressWithDelegates</code> and{" "}
+            <code>__check_auth</code> delegation) on Stellar Protocol 27. The host verifies delegated agent signatures
+            in a single authorization flow without extra proxy contracts or double simulations.
+          </p>
           <ol className="security-list">
             <li>
               The wallet is a contract address with no signing key of its own. It implements{" "}
@@ -171,6 +176,13 @@ export default function SecurityPage() {
             <li>
               The per-transaction cap applies to the sum of contexts in one authorization entry. The daily counter
               accumulates per successful call and is rolled back with a reverted transaction.
+            </li>
+            <li>
+              The daily spend counter resets on the fixed ledger-day boundary (ledger timestamp divided by 86,400).
+              Spending <code>100 PUSD</code> immediately before rollover and <code>100 PUSD</code> immediately after
+              can move <code>200 PUSD</code> across the boundary. This is a deliberate storage and transaction-footprint
+              tradeoff versus a rolling 24-hour ring buffer; lower the daily cap or add off-chain alerting if that burst
+              window matters.
             </li>
             <li>
               Allowlisted tokens are trusted to implement a SEP-41 style <code>transfer(from, to, amount)</code> and to
