@@ -3,7 +3,7 @@
 <a href="https://peculiumos.vercel.app/"><img src="./apps/web/app/icon.svg" alt="Peculium" width="68" height="68" /></a>
 
 <h1>Peculium</h1>
-
+ 
 **Bounded smart wallet for AI agents on Stellar Soroban.**
 
 Peculium enforces spending policy at the account layer in `__check_auth` using native CAP-71 delegated signers (`AddressWithDelegates`). The smart account holds no private key; the owner registers a revocable agent signer that can only move allowlisted tokens to allowlisted recipients within per-tx and daily caps.
