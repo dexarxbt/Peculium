@@ -8,6 +8,8 @@
 
 Peculium enforces spending policy at the account layer in `__check_auth` using native CAP-71 delegated signers (`AddressWithDelegates`). The smart account holds no private key; the owner registers a revocable agent signer that can only move allowlisted tokens to allowlisted recipients within per-tx and daily caps.
 
+**Demo:** [Watch on YouTube](https://youtu.be/_BshCKObUmg)
+
 [![Live app](https://img.shields.io/badge/Live_App-peculiumos.vercel.app-0E0F0E?style=flat-square)](https://peculiumos.vercel.app/)
 [![Soroban contract](https://img.shields.io/badge/Soroban_Contract-Testnet-0A5C46?style=flat-square)](https://stellar.expert/explorer/testnet/contract/CBNVVJ3JLM67QA6RKLNDRYL3XQ4IMWWHGAWRTMSIC3Q4FDSI5IS7IUGV)
 ![Tests](https://img.shields.io/badge/Tests-12_Passing-111110?style=flat-square)
