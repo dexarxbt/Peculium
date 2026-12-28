@@ -140,4 +140,4 @@ README.md
 
 Relevant repo links: [agent tool](./examples/agent-tool.ts), [contract](./contracts/peculium/src/lib.rs), [tests](./contracts/peculium/src/test.rs), [dashboard](./apps/web), [deployment metadata](./deployments/testnet.json), [GitHub repository](https://github.com/dexarxbt/peculium).
 
-<p align="center">Built by a solo developer on Stellar Soroban · MIT License</p>
+<p align="center">Built by Dexar on Stellar Soroban · MIT License</p>
